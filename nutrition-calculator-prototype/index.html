@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Nutrition Calculator</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,600;9..40,700&family=Fraunces:opsz,wght@9..144,600&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --ink: #1c2421;
+        --muted: #5a6a63;
+        --line: #c9d5ce;
+        --surface: rgba(255, 255, 255, 0.72);
+        --accent: #0f6b4c;
+        --accent-soft: #d7efe4;
+        --bg-a: #e8f2ec;
+        --bg-b: #f7f3ea;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        font-family: 'DM Sans', sans-serif;
+        color: var(--ink);
+        background:
+          radial-gradient(900px 420px at 10% -10%, #cfe8da 0%, transparent 55%),
+          radial-gradient(700px 380px at 100% 0%, #f0e2c8 0%, transparent 50%),
+          linear-gradient(160deg, var(--bg-a), var(--bg-b));
+      }
+
+      main {
+        width: min(560px, calc(100% - 2rem));
+        margin: 0 auto;
+        padding: 3.5rem 0 4rem;
+      }
+
+      h1 {
+        font-family: 'Fraunces', Georgia, serif;
+        font-size: clamp(2rem, 5vw, 2.6rem);
+        font-weight: 600;
+        letter-spacing: -0.02em;
+        margin: 0 0 0.4rem;
+      }
+
+      .lede {
+        margin: 0 0 1.75rem;
+        color: var(--muted);
+        line-height: 1.45;
+      }
+
+      form {
+        display: flex;
+        gap: 0.65rem;
+        align-items: end;
+        margin-bottom: 1.5rem;
+      }
+
+      label {
+        display: grid;
+        gap: 0.35rem;
+        flex: 1;
+        font-size: 0.85rem;
+        font-weight: 600;
+        color: var(--muted);
+      }
+
+      input {
+        width: 100%;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 0.8rem 0.9rem;
+        font: inherit;
+        font-size: 1.1rem;
+        color: var(--ink);
+        background: var(--surface);
+        outline: none;
+      }
+
+      input:focus {
+        border-color: var(--accent);
+        box-shadow: 0 0 0 3px var(--accent-soft);
+      }
+
+      button {
+        border: 0;
+        border-radius: 10px;
+        padding: 0.85rem 1.15rem;
+        font: inherit;
+        font-weight: 700;
+        color: white;
+        background: var(--accent);
+        cursor: pointer;
+      }
+
+      button:hover {
+        filter: brightness(1.05);
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        overflow: hidden;
+      }
+
+      th,
+      td {
+        text-align: left;
+        padding: 0.85rem 1rem;
+        border-bottom: 1px solid var(--line);
+      }
+
+      th {
+        font-size: 0.78rem;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: var(--muted);
+        background: rgba(255, 255, 255, 0.45);
+      }
+
+      tr:last-child td {
+        border-bottom: 0;
+      }
+
+      td.metric {
+        font-weight: 600;
+      }
+
+      td.value {
+        font-variant-numeric: tabular-nums;
+        font-weight: 700;
+      }
+
+      td.unit,
+      td.formula {
+        color: var(--muted);
+        font-size: 0.92rem;
+      }
+
+      .error {
+        color: #8a2b2b;
+        margin: 0 0 1rem;
+        min-height: 1.25rem;
+      }
+
+      .hidden {
+        display: none;
+      }
+
+      @media (max-width: 520px) {
+        form {
+          flex-direction: column;
+          align-items: stretch;
+        }
+
+        td.formula {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Nutrition Calculator</h1>
+      <p class="lede">Enter body weight in kg. Everything else is derived from that one number.</p>
+
+      <form id="form">
+        <label>
+          Weight (kg)
+          <input id="kg" name="kg" type="number" min="1" step="0.1" value="75" required />
+        </label>
+        <button type="submit">Calculate</button>
+      </form>
+
+      <p class="error hidden" id="error"></p>
+
+      <table id="results" class="hidden" aria-live="polite">
+        <thead>
+          <tr>
+            <th>Metric</th>
+            <th>Value</th>
+            <th>Unit</th>
+            <th>Formula</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </main>
+
+    <script src="./calculate.js"></script>
+    <script>
+      const form = document.getElementById('form')
+      const kgInput = document.getElementById('kg')
+      const errorEl = document.getElementById('error')
+      const table = document.getElementById('results')
+      const tbody = table.querySelector('tbody')
+
+      function render(kg) {
+        try {
+          const rows = formatResults(calculateNutrition(kg))
+          tbody.innerHTML = rows
+            .map(
+              (row) => `
+              <tr>
+                <td class="metric">${row.metric}</td>
+                <td class="value">${row.value}</td>
+                <td class="unit">${row.unit}</td>
+                <td class="formula">${row.formula}</td>
+              </tr>`
+            )
+            .join('')
+          errorEl.classList.add('hidden')
+          table.classList.remove('hidden')
+        } catch (err) {
+          errorEl.textContent = err.message
+          errorEl.classList.remove('hidden')
+          table.classList.add('hidden')
+        }
+      }
+
+      form.addEventListener('submit', (event) => {
+        event.preventDefault()
+        render(kgInput.value)
+      })
+
+      render(kgInput.value)
+    </script>
+  </body>
+</html>
